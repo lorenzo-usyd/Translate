@@ -18,7 +18,7 @@ final class SettingsStore {
 
     var baseURL: String {
         get {
-            defaults.string(forKey: "baseURL") ?? "https://api.minimax.io/v1/chat/completions"
+            defaults.string(forKey: "baseURL") ?? "https://api.minimaxi.com/v1/chat/completions"
         }
         set {
             defaults.set(newValue, forKey: "baseURL")

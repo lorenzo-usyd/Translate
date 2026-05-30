@@ -1,0 +1,45 @@
+name: Release
+
+# 打 tag（如 v0.1.0）时自动构建 .app 并发布到 GitHub Releases。
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Build and package
+        run: ./Scripts/package-app.sh
+
+      - name: Zip the app
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent Translate.app Translate.app.zip
+          shasum -a 256 Translate.app.zip > Translate.app.zip.sha256
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Translate.app.zip
+            dist/Translate.app.zip.sha256
+          body: |
+            ## 安装
+
+            下载 `Translate.app.zip` 并解压。由于未做 Apple 公证，首次打开需解除 Gatekeeper 限制：
+
+            ```bash
+            xattr -dr com.apple.quarantine /path/to/Translate.app
+            ```
+
+            或在访达中右键 → 打开。**推荐用源码安装：`./Scripts/install.sh`**（详见 README）。

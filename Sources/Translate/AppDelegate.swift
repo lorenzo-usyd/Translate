@@ -91,8 +91,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        windowController.show(state: .loading("正在读取选中文字..."))
-
         do {
             let text = try await selectionReader.readSelectedText()
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -100,24 +98,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
 
-            windowController.show(state: .loading("正在翻译..."))
             let provider = MiniMaxTranslationProvider(
                 apiKey: settings.apiKey,
                 baseURL: settings.baseURL,
                 model: settings.model
             )
-            let result = try await provider.translate(
+            let stream = windowController.showStreaming(
+                original: text,
+                domain: settings.promptDomain
+            )
+            for try await chunk in provider.translateStream(
                 text,
                 targetLanguage: settings.targetLanguage,
                 domain: settings.promptDomain
-            )
-            windowController.show(
-                state: .result(
-                    original: text,
-                    translation: result,
-                    domain: settings.promptDomain
-                )
-            )
+            ) {
+                stream.append(chunk)
+            }
+            stream.finish()
         } catch {
             windowController.show(state: .error(error.localizedDescription))
         }
